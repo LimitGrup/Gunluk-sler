@@ -25,7 +25,7 @@ import traceback
 import unicodedata
 from pathlib import Path
 
-SURUM = "2.46"
+SURUM = "2.47"
 GEREKLI = ["pymupdf", "numpy", "scipy", "openpyxl", "tkinterdnd2",
            "python-docx"]
 WINDOWS = sys.platform.startswith("win")
@@ -2763,27 +2763,32 @@ def _cevap_adaylari(o, genislikler=None):
                 ilk_metin = kutu[0]          # soru numarası girinti sayılmaz
         if ilk_metin is not None and len(r["metin"].strip()) >= 2:
             metin_bas.append((r["sayfa"], ilk_metin, r["x1"], r["y0"], r["y1"], r is bas))
-    # Tablo biçimli şıklar: satır başlarında alt alta "A)", "B)", "C)" … duran
-    # siyah harfler şık etiketidir, açık cevap değil (açık cevap tek harftir).
-    # Aynı sayfada, aynı renkte, aynı hizada (±3 pt) yukarıdan aşağı A, B, C …
-    # sırasıyla dizilmiş en az üç renksiz aday şık sütunudur; aday olmaz.
-    renksiz = [a for a in adaylar if not renkli_mi(a["renk"])]
-    sik_sutunu = set()
-    for a in renksiz:
-        if a["harf"] != "A" or id(a) in sik_sutunu:
-            continue
-        sutun = sorted((b for b in renksiz if b["satir"]["sayfa"] == a["satir"]["sayfa"]
-                        and b["renk"] == a["renk"] and abs(b["kutu"][0] - a["kutu"][0]) <= 3
-                        and b["kutu"][1] >= a["kutu"][1] - 1),
-                       key=lambda b: b["kutu"][1])
-        etiketler = []
-        for b in sutun:
-            if len(etiketler) < 5 and b["harf"] == "ABCDE"[len(etiketler)]:
-                etiketler.append(b)
-        if len(etiketler) >= 3:
-            sik_sutunu |= {id(b) for b in etiketler}
-    if sik_sutunu:
-        adaylar = [a for a in adaylar if id(a) not in sik_sutunu]
+    # Şık etiketleri açık cevap değildir. Şıklar tablo, ızgara (2+2+1 resimli
+    # şık), yan yana ya da alt alta dizilip "A)", "B)" … harfi kendi başına
+    # basılabilir; numara hizasındaki etiket "siyaha dönmüş cevap" sanılıyordu.
+    # Soruda en az üç farklı şık harfi (A–E) etiket olarak geçiyorsa, soruda
+    # yalnız bir kez geçen harf o şıkkın etiketidir: aday olmaz. Açık kalmış
+    # cevap şıklara ek bir harftir (etiket "C)" + cevap "C"): o harf iki kez
+    # geçer ve aday kalır. Renkli (magenta) tek harf cevaplara dokunulmaz.
+    etiket_say, etiket_yer = {}, []
+    for r in satirlar_:
+        kutular_ = r.get("kutular") or [(r["x0"], r["y0"], r["x1"], r["y1"])] * len(
+            r.get("spanlar", []))
+        for (t, _renk), kutu in zip(r.get("spanlar", []), kutular_):
+            mm = (re.fullmatch(r"([A-E])\s*[.)]?", t.strip())
+                  or re.match(r"([A-E])\s*[.)]", t.strip()))   # "A)\tBuzdolabı" da
+            if mm:
+                etiket_say[mm.group(1)] = etiket_say.get(mm.group(1), 0) + 1
+                etiket_yer.append((mm.group(1), r["sayfa"], kutu[0]))
+    if len(etiket_say) >= 3 and "A" in etiket_say:
+        # Yalnız bir kez geçen harflerin etiket konumları (sütun/ızgara hizası):
+        # iki kez geçen harfin bu hizadaki örneği etikettir, öbürü cevap adayı
+        hiza = [(p, x) for h, p, x in etiket_yer if etiket_say[h] == 1]
+        adaylar = [a for a in adaylar
+                   if a["renkli"] or (etiket_say.get(a["harf"], 0) != 1
+                                      and not any(p == a["satir"]["sayfa"]
+                                                  and abs(x - a["kutu"][0]) <= 3
+                                                  for p, x in hiza))]
     for a in adaylar:
         x0, y0, x1, y1 = a["kutu"]
         pno = a["satir"]["sayfa"]

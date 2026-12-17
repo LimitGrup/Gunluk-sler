@@ -1,4 +1,4 @@
-# Kitapçık Eşleştirici (v2.46)
+# Kitapçık Eşleştirici (v2.47)
 
 macOS uygulaması (`Kitapcik Eslestirici.app`). İki iş yapar:
 
@@ -6,6 +6,36 @@ macOS uygulaması (`Kitapcik Eslestirici.app`). İki iş yapar:
 |---|---|---|
 | **EŞLEŞTİR** | A kitapçığındaki her sorunun B'de kaçıncı soru olduğunu bulur, kazanım tablosunu doldurur. | `kazanim_tablosu.xlsx` |
 | **A–B KONTROL** *(yeni)* | B kitapçığını A'ya göre denetler: A'daki her soru B'de var mı, aynı mı, numaralar ve metne bağlı gruplar düzgün mü? KDS seçilince B'siz tek kitapçığı kendi içinde denetler. | `kitapcik_kontrol_raporu.pdf` (tek PDF: özet + sorunlu soruların A/B görüntüleri) |
+
+## Şık etiketleri hiçbir düzende "cevap açık" sayılmaz (v2.47)
+
+v2.46 yalnız alt alta tek sütun dizilmiş tablo şıklarını tanıyordu. KAVRAM 10. sınıf
+bursluluk (A/B) Fen'de resimli şıklar 2+2+1 ızgara: "A)" ile "B)" yan yana, "C)" ile "D)" yan
+yana, "E)" ortada. Numara hizasındaki "A)" ve "C)" yine "siyaha dönmüş cevap" sanıldı.
+
+Artık kural dizilişe bakmıyor:
+
+- Soruda en az üç farklı şık harfi (A–E) etiket olarak geçiyorsa (tek başına "A)", ya da
+  "A)\tBuzdolabı" gibi şık satırının başı), soruda **yalnız bir kez geçen harf o şıkkın
+  etiketidir** ve açık cevap adayı olmaz. Sütun, tablo, ızgara ya da yan yana; düzen fark
+  etmez.
+- Açık kalmış cevap şıklara **ek** bir harftir: etiket "C)" ve cevap "C" ile o harf iki kez
+  geçer. Bu iki örnekten öteki etiketlerle aynı hizada olanı etikettir; öbürü (numaranın
+  altındaki) cevap olarak bulunur.
+- Renkli (magenta) cevap harflerine dokunulmaz.
+- v2.46'nın tek sütun kuralı bu genel kuralın içinde kaldı ve kaldırıldı.
+
+Sonuç:
+
+- **Temiz kitapçıklar:** KAVRAM 10 A–B hiç sorun yok (önce 4 HATA, 2 UYARI). LEK 9 hiç sorun
+  yok. LEK 10'da yalnız gerçek kesme işareti uyarısı var. LEK 11 KDS hiç sorun yok.
+- **Siyah cevap harfi basıldığında yine tek HATA çıkıyor:**
+  - tablo şıklı soruda ('C' ve 'D', ayrıca şıklarda da olan 'A');
+  - ızgara resimli şıkta ('A' ve 'B');
+  - normal şıkta ('C').
+
+  Cevapla aynı harfteki şık etiketi ayrıca yazılmıyor.
+- Örnek kitapçık testlerinin hepsi geçti (açık cevap, düzen, KDS dahil).
 
 ## Tablo biçimli şıklar ve sol sütundaki ortak metin (v2.46)
 
