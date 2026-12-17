@@ -1,4 +1,4 @@
-# Kitapçık Eşleştirici (v2.45)
+# Kitapçık Eşleştirici (v2.46)
 
 macOS uygulaması (`Kitapcik Eslestirici.app`). İki iş yapar:
 
@@ -6,6 +6,50 @@ macOS uygulaması (`Kitapcik Eslestirici.app`). İki iş yapar:
 |---|---|---|
 | **EŞLEŞTİR** | A kitapçığındaki her sorunun B'de kaçıncı soru olduğunu bulur, kazanım tablosunu doldurur. | `kazanim_tablosu.xlsx` |
 | **A–B KONTROL** *(yeni)* | B kitapçığını A'ya göre denetler: A'daki her soru B'de var mı, aynı mı, numaralar ve metne bağlı gruplar düzgün mü? KDS seçilince B'siz tek kitapçığı kendi içinde denetler. | `kitapcik_kontrol_raporu.pdf` (tek PDF: özet + sorunlu soruların A/B görüntüleri) |
+
+## Tablo biçimli şıklar ve sol sütundaki ortak metin (v2.46)
+
+LEK bursluluk denemelerinde (9. ve 10. sınıf A/B, 11. sınıf TYT-AYT A) sahte hatalar çıkıyordu:
+
+- **Tablo biçimli şıklar "cevap açık" sanılıyordu:** Fen'de bazı sorularda şıklar tablo
+  biçiminde. Satır başlarında alt alta "A)", "B)", "C)", "D)", "E)" duruyor, değerler
+  sütunlarda ("Fosfolipit Steroit Trigliserit"). Tek başına duran ve numara hizasındaki bu
+  siyah harfler "siyaha dönmüş cevap harfi" sanılıyordu: soru başına 5 HATA. Ayrıca metinden
+  çıkarıldıkları için "şık bulunamadı" UYARI'sı çıkıyordu.
+  - Artık aynı hizada, aynı renkte, yukarıdan aşağı A, B, C … sırasıyla dizilmiş en az üç
+    harf şık sütunu sayılıyor; açık cevap adayı olmuyor.
+  - Açık kalmış cevap tek harftir. Tablo şıklı soruya numaranın altına siyah "C" ya da "D"
+    basıldığında yine tek ve net HATA çıkıyor (9. sınıf Fen 18, 11. sınıf Fen 3 ile denendi).
+- **Metne bağlı grup, sol sütunda ortak metin ve sağ sütunda sorular:** 10. sınıf B'de
+  "6 ve 7. soruları aşağıdaki metne göre cevaplayınız" başlığı ve metni sol sütunda, 6. ve 7.
+  sorular sağ sütunda. Sol sütunda hiç soru numarası olmadığı için bu metin okuma sırasında
+  sayfanın sonuna atılıyordu. Başlığın altındaki sorular sonraki sayfadaki 8–9 sanılıyor,
+  3 sahte grup HATA'sı çıkıyordu.
+  - Artık sol sütunda soru olmayan sayfada sol sütundaki gövde metni sağdaki ilk sorudan önce
+    okunuyor (iki sütunda sol sütun önce okunur).
+  - Yalnız bu durumu değiştirir: sayfada sol sütunda ya da tam genişlikte soru varsa okuma
+    sırası aynı. Sayfanın üst ve alt kenarındaki satırlar da eskisi gibi.
+- **KDS'de ders adları:** Her testin kendi bandı varken dersler "soru sayısı tutan ilk bant"
+  kuralıyla atanıyordu. 10'ar soruluk Türkçe'ye Sosyal'in "Tarih, Coğrafya, Felsefe"si
+  yazılıyordu. Artık test ile bant sırayla eşleniyor. Bant cümlesinden kalan "sırasıyla"
+  kelimesi de ders adından atılıyor. Yalnız KDS'yi etkiler; A–B KONTROL ve EŞLEŞTİR'in yapısı
+  aynı.
+
+Sonuç:
+
+| Deneme | Önce | Sonra |
+|---|---|---|
+| 9. sınıf A–B | 20 HATA, 4 UYARI | 0 sorun |
+| 10. sınıf A–B | 13 HATA, 3 UYARI | 0 HATA, 1 UYARI (gerçek: A'da `'`, B'de `’` kesme işareti) |
+| 11. sınıf A (KDS) | 2 HATA, 1 UYARI | 0 sorun |
+
+- EŞLEŞTİR tabloları 9. ve 10. sınıfta eski sürümle birebir aynı (80/80).
+- Örnek kitapçık testlerinin hepsi aynı sonucu verdi.
+- 9. ve 10. sınıf çiftlerinde hata bulma testleri geçti: numara, tekrar, kitapçık türü, yazı
+  stili, altlık; 11. sınıfta KDS 8/8.
+  - 9. sınıfta iki bozma senaryosunda (numaraları yer değiştirmiş, bütün bantlar silinmiş)
+    gerçek HATA'nın yanında birer fazla satır çıkıyor. v2.45'te de aynı; temiz kitapçıkta
+    görünmez.
 
 ## Kitapçık türü (A/B) denetimi: üst bant ve kapak (v2.45)
 

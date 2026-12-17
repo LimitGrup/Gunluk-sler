@@ -25,7 +25,7 @@ import traceback
 import unicodedata
 from pathlib import Path
 
-SURUM = "2.45"
+SURUM = "2.46"
 GEREKLI = ["pymupdf", "numpy", "scipy", "openpyxl", "tkinterdnd2",
            "python-docx"]
 WINDOWS = sys.platform.startswith("win")
@@ -449,15 +449,27 @@ def kds_yapi_cikar(pdf):
                          if len(ar) > 1 and sum(a for _n, a in ar) == adet
                          else [[ad, adet]]})
         return yeni
-    araliklar = [ar for _p, _a, ar in bantlar if ar]
-    for t in yapi:
-        if len(t["dersler"]) != 1:
-            continue
-        adet = sum(int(a) for _d, a in t["dersler"])
-        uyan = next((c for c in araliklar if sum(a for _n, a in c) == adet), None)
-        if uyan and len(uyan) > 1:
-            t["dersler"] = [[n, a] for n, a in uyan]
-            araliklar.remove(uyan)
+    if len(bantlar) == len(yapi):
+        # Her testin kendi bandı var: test ile bant sırayla eşlenir (soru sayısı
+        # aynı olan başka testin bandı alınmasın: 10'ar soruluk Türkçe ve
+        # Sosyal'de Türkçe'ye "Tarih, Coğrafya, Felsefe" yazılıyordu)
+        for t, (_p, adet_b, ar) in zip(yapi, bantlar):
+            adet = sum(int(a) for _d, a in t["dersler"])
+            if len(t["dersler"]) == 1 and len(ar) > 1 and sum(a for _n, a in ar) == adet:
+                t["dersler"] = [[n, a] for n, a in ar]
+    else:
+        araliklar = [ar for _p, _a, ar in bantlar if ar]
+        for t in yapi:
+            if len(t["dersler"]) != 1:
+                continue
+            adet = sum(int(a) for _d, a in t["dersler"])
+            uyan = next((c for c in araliklar if sum(a for _n, a in c) == adet), None)
+            if uyan and len(uyan) > 1:
+                t["dersler"] = [[n, a] for n, a in uyan]
+                araliklar.remove(uyan)
+    for t in yapi:              # bant cümlesinden kalan "sırasıyla" ders adı değil
+        for d in t["dersler"]:
+            d[0] = re.sub(r"^s[ıi]ras[ıi]yla,?\s+", "", d[0], flags=re.IGNORECASE)
     return yapi
 
 
@@ -1778,9 +1790,18 @@ def _okuma_sirasi(satirlar, genislikler, capa_sirasi, yukseklikler=None):
                 yetim.append(r)
         once = {id(c): [] for c in capalar}
         kuyruk = []
+        # Sol sütunda hiç soru yoksa sol sütundaki gövde metni (ör. "6 ve 7.
+        # soruları aşağıdaki metne göre cevaplayınız" başlığı ve ortak metin,
+        # sorular sağ sütunda) sağdaki ilk sorudan önce okunur: iki sütunda sol
+        # sütun önce gelir. Sayfanın sonuna atılırsa başlığın altındaki sorular
+        # sonraki sayfadakiler sanılıyordu.
+        sadece_sag = all(capa_sinif[id(c)] == "R" for c in capalar)
         for r in yetim:
             hedef = next((c for c in geo if c["y0"] > r["y0"] and
                           (sinif[id(r)] == "F" or sutununda(c, r))), None)
+            if (hedef is None and sadece_sag and geo and taraf(r) == "L"
+                    and sinif[id(r)] != "F" and 0.12 * yuk < r["y0"] < 0.90 * yuk):
+                hedef = geo[0]
             (once[id(hedef)] if hedef is not None else kuyruk).append(r)
         for c in geo:
             sira.extend(_satir_dizisi(once[id(c)]))
@@ -2742,6 +2763,27 @@ def _cevap_adaylari(o, genislikler=None):
                 ilk_metin = kutu[0]          # soru numarası girinti sayılmaz
         if ilk_metin is not None and len(r["metin"].strip()) >= 2:
             metin_bas.append((r["sayfa"], ilk_metin, r["x1"], r["y0"], r["y1"], r is bas))
+    # Tablo biçimli şıklar: satır başlarında alt alta "A)", "B)", "C)" … duran
+    # siyah harfler şık etiketidir, açık cevap değil (açık cevap tek harftir).
+    # Aynı sayfada, aynı renkte, aynı hizada (±3 pt) yukarıdan aşağı A, B, C …
+    # sırasıyla dizilmiş en az üç renksiz aday şık sütunudur; aday olmaz.
+    renksiz = [a for a in adaylar if not renkli_mi(a["renk"])]
+    sik_sutunu = set()
+    for a in renksiz:
+        if a["harf"] != "A" or id(a) in sik_sutunu:
+            continue
+        sutun = sorted((b for b in renksiz if b["satir"]["sayfa"] == a["satir"]["sayfa"]
+                        and b["renk"] == a["renk"] and abs(b["kutu"][0] - a["kutu"][0]) <= 3
+                        and b["kutu"][1] >= a["kutu"][1] - 1),
+                       key=lambda b: b["kutu"][1])
+        etiketler = []
+        for b in sutun:
+            if len(etiketler) < 5 and b["harf"] == "ABCDE"[len(etiketler)]:
+                etiketler.append(b)
+        if len(etiketler) >= 3:
+            sik_sutunu |= {id(b) for b in etiketler}
+    if sik_sutunu:
+        adaylar = [a for a in adaylar if id(a) not in sik_sutunu]
     for a in adaylar:
         x0, y0, x1, y1 = a["kutu"]
         pno = a["satir"]["sayfa"]
